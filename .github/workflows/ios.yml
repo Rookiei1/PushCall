@@ -36,7 +36,7 @@ jobs:
           name: PushCall-unsigned
           path: build/PushCall-unsigned.ipa
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Launch on iPhone simulator
         run: bash Tools/simulator.sh
       - uses: actions/upload-artifact@v4

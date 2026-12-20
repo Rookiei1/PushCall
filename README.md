@@ -24,7 +24,7 @@ open PushCall.xcodeproj
 
 Choose your team and a unique bundle ID in Xcode to run on your phone. The build script uses eSpeak NG to render speech, then afconvert to encode the local alarm. It does not bundle the speech engine.
 
-[GitHub Actions](../../actions/workflows/ios.yml) runs the counter and date checks, builds an unsigned device IPA and launches the app on an iPhone simulator. The IPA needs signing before installation. No Apple credentials are used. To run the logic checks alone on macOS:
+[GitHub Actions](https://github.com/Rookiei1/PushCall/actions/workflows/ios.yml) runs the counter and date checks, builds an unsigned device IPA and launches the app on an iPhone simulator. The IPA needs signing before installation. No Apple credentials are used. To run the logic checks alone on macOS:
 
 ```sh
 swiftc App/RepCounter.swift App/Day.swift Tests/main.swift -o /tmp/pushcall-check && /tmp/pushcall-check

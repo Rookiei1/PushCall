@@ -46,7 +46,7 @@ struct Home: View {
                 }.foregroundStyle(.white).disabled(tracker.active).opacity(tracker.active ? 0 : 1)
                 Spacer()
                 Dial(day: book.today, active: tracker.active, cue: tracker.cue)
-                    .frame(width: min(geo.size.width - 44, geo.size.height * 0.48))
+                    .frame(width: min(geo.size.width - 52, geo.size.height * 0.48))
                 Spacer()
                 if let problem = coach.problem, !tracker.active {
                     Button { Task { await coach.repair() } } label: {
@@ -134,7 +134,7 @@ struct Dial: View {
                     .monospacedDigit().contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.4)
                 Text("of \(day.goal)").font(.system(.title3,design:.rounded,weight:.semibold))
                     .foregroundStyle(.secondary)
-            }.frame(maxWidth:.infinity).padding(.horizontal,40)
+            }.frame(maxWidth:.infinity).padding(.horizontal,40).minimumScaleFactor(0.6).lineLimit(1)
         }.aspectRatio(1,contentMode:.fit).padding(9)
             .accessibilityElement(children:.combine)
     }

@@ -53,7 +53,7 @@ final class Coach: ObservableObject {
                 }
                 try manager.cancel(id: alarm.id)
             }
-            let presentation = AlarmPresentation(alert: .init(title: "You didn’t finish your push-ups!"))
+            let presentation = AlarmPresentation(alert: .init(title: "You didn't finish your push-ups!"))
             let attributes = AlarmAttributes(presentation: presentation, metadata: CoachMetadata(),
                                              tintColor: .lime)
             for date in times where !scheduled.contains(date) {
