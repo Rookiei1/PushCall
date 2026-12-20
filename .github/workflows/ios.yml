@@ -25,3 +25,23 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
           swiftc App/RepCounter.swift App/Day.swift Tests/main.swift -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
+      - name: Prepare voice and artwork
+        run: |
+          brew install xcodegen espeak-ng
+          bash Tools/prepare.sh
+      - name: Compile for iPhone
+        run: bash Tools/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PushCall-unsigned
+          path: build/PushCall-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Launch on iPhone simulator
+        run: bash Tools/simulator.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Simulator
+          path: build/*.png
+          if-no-files-found: error
+          retention-days: 7
