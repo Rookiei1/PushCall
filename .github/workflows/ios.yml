@@ -1,0 +1,27 @@
+name: PushCall iOS
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['*.md', 'LICENSE']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check toolchain and test counter
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          swiftc App/RepCounter.swift App/Day.swift Tests/main.swift -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check"

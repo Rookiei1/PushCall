@@ -1,0 +1,11 @@
+build/
+.DS_Store
+*.xcodeproj/
+*.xcarchive/
+*.ipa
+*.p8
+*.p12
+*.mobileprovision
+.env
+App/Coach.caf
+App/Assets.xcassets/AppIcon.appiconset/Icon.png
