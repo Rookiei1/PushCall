@@ -267,5 +267,22 @@ platform :ios do
     )
     append_summary("### TestFlight upload complete\nVersion `#{version}` build `#{build_number}` uploaded and processed by Apple. This is TestFlight beta, not App Store release.")
   end
-end
 
+  desc "Verify an existing PushCall TestFlight build; optionally attach its owner's existing internal group"
+  lane :verify_testflight do |options|
+    apple_api
+    require File.join(PROJECT_ROOT, "ci", "verify_testflight")
+    report = PushCallTestFlight.check(
+      version: options[:version] || "1.0",
+      build_number: options[:build_number],
+      owner_email: ENV["PUSHCALL_OWNER_APPLE_ID"],
+      group_id: options[:group_id],
+      assign: options[:assign].to_s == "true",
+      create_owner_group: options[:create_owner_group].to_s == "true"
+    )
+    append_summary("```json\n#{JSON.pretty_generate(report)}\n```")
+    unless report[:owner_can_install]
+      UI.user_error!(report[:blocker] || "Apple processing, internal group access or the owner's TestFlight invitation is not ready; see the status report above.")
+    end
+  end
+end
