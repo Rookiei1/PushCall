@@ -120,18 +120,19 @@ platform :ios do
 
     results = {}
     specs.each do |spec|
-      get_provisioning_profile(
+      profile_options = {
         api_key: api_key,
         app_identifier: spec[:bundle],
         platform: "ios",
         cert_id: ENV.fetch("SIGNING_CERTIFICATE_ID"),
-        force: !!force_renew,
-        readonly: !options[:bootstrap],
         skip_certificate_verification: false,
         skip_install: true,
         output_path: directory,
         filename: spec[:filename]
-      )
+      }
+      profile_options[:force] = true if force_renew
+      profile_options[:readonly] = true unless options[:bootstrap]
+      get_provisioning_profile(profile_options)
       path = File.join(directory, spec[:filename])
       path = lane_context[SharedValues::SIGH_PROFILE_PATH] unless File.file?(path)
       UI.user_error!("App Store profile was not written for #{spec[:bundle]}") if path.to_s.empty? || !File.file?(path)
