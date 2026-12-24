@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 func trace(_ segments: [(Double?, Int)]) -> Int {
     var engine = RepCounter()
@@ -22,10 +23,10 @@ precondition(trace([top, low, (nil,5), top]) == 1)
 precondition(trace([top, low, (90.0,300), top]) == 0)
 precondition(trace([top, (.nan,15), top]) == 0)
 for sign in [-1.0,1.0] {
-    let arm = Arm(shoulder:.zero, elbow:CGPoint(x:0,y:60), wrist:CGPoint(x:0,y:120), hip:CGPoint(x:sign*155,y:15))
+    let arm = Arm(shoulder:CGPoint(x:0,y:0), elbow:CGPoint(x:0,y:60), wrist:CGPoint(x:0,y:120), hip:CGPoint(x:sign*155,y:15))
     precondition((arm.angle ?? 0) > 170)
 }
-precondition(Arm(shoulder:.zero, elbow:CGPoint(x:0,y:60), wrist:CGPoint(x:0,y:120), hip:CGPoint(x:5,y:190)).angle == nil)
+precondition(Arm(shoulder:CGPoint(x:0,y:0), elbow:CGPoint(x:0,y:60), wrist:CGPoint(x:0,y:120), hip:CGPoint(x:5,y:190)).angle == nil)
 precondition(trace([top, low, (nil, 30), top]) == 0)
 var cal = Calendar(identifier: .gregorian)
 cal.timeZone = TimeZone(identifier:"America/New_York")!

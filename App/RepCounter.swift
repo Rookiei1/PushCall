@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 // Pixel coordinates (not normalized), with y increasing down the display.
 struct Arm {
