@@ -95,7 +95,11 @@ struct Home: View {
             guard phase == .active else { return }
             book.refresh()
             #if targetEnvironment(simulator)
-            if CommandLine.arguments.contains("-preview") { return }
+            if CommandLine.arguments.contains("-preview") {
+                if CommandLine.arguments.contains("-guide") { guide = true }
+                if CommandLine.arguments.contains("-settings") { settings = true }
+                return
+            }
             #endif
             if book.enabled && !permissionRequested {
                 permissionRequested = true
@@ -367,6 +371,8 @@ struct SetupGuide: View {
                     Divider()
                     Label("Orange lines? Move farther back, brighten the room or turn sideways.",systemImage:"lightbulb")
                     Text("Frames stay on this device. Your score card contains no camera images.").font(.footnote).foregroundStyle(.secondary)
+                    Link("Privacy policy",destination:URL(string:"https://github.com/Rookiei1/PushCall/blob/main/PRIVACY.md")!)
+                    Link("Support",destination:URL(string:"https://github.com/Rookiei1/PushCall/blob/main/SUPPORT.md")!)
                 }.padding(24).labelStyle(.titleAndIcon)
             }.navigationTitle("How to count").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Done") { dismiss() } }

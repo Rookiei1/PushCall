@@ -1,20 +1,20 @@
 # PushCall
 
-A free, English-only push-up counter and voice alarm for iPhone. No accounts, ads, subscriptions, analytics or network requests.
+Count push-ups with a live body overlay. Set a daily target and get a voice alarm if you leave reps unfinished. No account or advertising.
+
+[Setup and support](SUPPORT.md) · [Privacy](PRIVACY.md)
 
 ## Use
 
-1. Allow alarms. The default goal is **20** and the alarm is **21:00** local time. Tap the sliders to change either, disable the alarm or preview the voice.
-2. Tap **Start**. On first use allow the camera. Lay the phone flat, screen up, with its front camera under your face. Hold the top position until you see **Down**.
-3. Lower, then return to the top. The counter registers a full cycle. Tap **Stop** between sets. All sets count toward today. Reaching the goal cancels the rest of today's alert without disabling future days.
+Stand the iPhone upright 2–3 m to your side, screen facing you. Tap **Start camera**, get into a plank and hold straight arms until the skeleton turns green. Bend and straighten your arms for one rep. Tap **Stop** between sets. Use the share button to export your daily score without a photo.
 
-Face distance is a proxy for movement, not an assessment of exercise form. Nodding or moving the phone may cause a false positive. A blocked or off-center camera can miss reps. Tracking requires an active session in the foreground. Frames and face geometry are never recorded. Daily totals and preferences stay on device.
+Camera-based estimates depend on lighting and a clear side view. PushCall does not assess exercise form. Processing happens on device.
 
-AlarmKit uses a bundled English voice clip. The system controls volume and dismissal. The app schedules individual alarms over a rolling 14-day window so it can remove only today's alarm. Opening the app or dismissing an alarm via the stop intent refreshes this window. If you change time zones, open the app to realign reminders. Check **Allow alarms** or **Check alarms** if permission or scheduling fails.
+The default goal is 20 and the alarm time is 21:00. Tap the sliders to change them. AlarmKit uses a bundled English voice clip. The system controls volume and dismissal. The app schedules individual alarms over a rolling 14-day window so it can remove only today's alarm. Opening the app or dismissing an alarm via the stop intent refreshes this window. If you change time zones, open the app to realign reminders. Check **Allow alarms** or **Check alarms** if permission or scheduling fails.
 
 ## Build
 
-Requires a face-tracking iPhone running iOS 26.1 or later, Xcode 26.1+ and Homebrew on macOS.
+Requires an iPhone with a front camera running iOS 26.1 or later, Xcode 26.1+ and Homebrew on macOS.
 
 ```sh
 brew install xcodegen espeak-ng
