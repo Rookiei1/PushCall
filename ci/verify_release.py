@@ -18,7 +18,16 @@ def verify(path):
     assert info['CFBundleVersion']==a.build_number and info['CFBundleShortVersionString']==a.version
     assert info['NSCameraUsageDescription'] and info['NSAlarmKitUsageDescription']
     assert (app/'Coach.caf').stat().st_size>0 and (app/'Assets.car').exists()
-    ent=plistlib.loads(subprocess.check_output(['codesign','-d','--entitlements','-',str(app)]))
+    raw=subprocess.check_output(['codesign','-d','--entitlements',':-',str(app)])
+    # Some versions prepend a binary code-signing blob header.
+    if b'<plist' in raw:
+        start=raw.index(b'<plist')
+        end=raw.index(b'</plist>',start)+len(b'</plist>')
+        ent=plistlib.loads(raw[start:end],fmt=plistlib.FMT_XML)
+    elif b'bplist00' in raw:
+        ent=plistlib.loads(raw[raw.index(b'bplist00'):])
+    else:
+        raise ValueError('No signed entitlement plist found')
     assert ent['application-identifier']==a.team_id+'.com.rookiei1.pushcall'
     assert not ent.get('get-task-allow')
 verify(pathlib.Path(a.archive)/'Products/Applications')
