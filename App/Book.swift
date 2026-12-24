@@ -41,6 +41,15 @@ final class Book: ObservableObject {
         }
     }
 
+    func undoRep() {
+        refresh()
+        var item = today
+        guard item.reps > 0 else { return }
+        item.reps -= 1
+        save(item)
+        if item.reps == goal-1 { Task { await Coach.shared.update() } }
+    }
+
     func configure(goal: Int, minute: Int, enabled: Bool) {
         refresh()
         self.goal = goal

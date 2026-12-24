@@ -30,9 +30,9 @@ struct RepCounter {
         if phase == .low && t-down > 9 { self = RepCounter(); return false }
         let target: Bool
         switch phase {
-        case .finding: target = x >= 145
-        case .ready: target = x <= 112 && t-top >= 0.16
-        case .low: target = x >= 145 && t-down >= 0.20
+        case .finding: target = x >= 140
+        case .ready: target = x <= 116 && t-top >= 0.16
+        case .low: target = x >= 140 && t-down >= 0.20
         }
         guard target else { since = nil; return false }
         guard let start = since else { since = t; return false }
@@ -42,6 +42,63 @@ struct RepCounter {
         case .finding: top = t; phase = .ready
         case .ready: down = t; phase = .low
         case .low: top = t; phase = .ready; return true
+        }
+        return false
+    }
+}
+
+// Relative face size is a distance proxy. Learn the top position for each set.
+struct SelfieCounter {
+    enum Phase { case finding, high, low }
+    private(set) var phase = Phase.finding
+    private var baseline = 0.0
+    private var smooth = 0.0
+    private var last: Double?
+    private var candidate: Double?
+    private var down = 0.0
+    private var high = 0.0
+    private(set) var progress = 0.0
+
+    mutating func feed(_ width: Double?, at t: Double) -> Bool {
+        if let last, t <= last || t-last > (phase == .low ? 1.45 : 0.65) { self = SelfieCounter() }
+        guard let width, (0.09...1.0).contains(width) else { candidate = nil; return false }
+        let dt = t - (last ?? t)
+        smooth = last == nil ? width : width + (smooth-width)*exp(-dt/0.065)
+        last = t
+        if phase == .finding {
+            if baseline == 0 || abs(smooth/baseline-1) > 0.085 {
+                baseline = smooth
+                candidate = t
+            } else if let start = candidate, t-start >= 0.30 {
+                baseline = smooth
+                high = t
+                phase = .high
+                candidate = nil
+            } else if candidate == nil { candidate = t }
+            return false
+        }
+        if smooth < baseline*0.77 || (phase == .low && t-down > 8) {
+            self = SelfieCounter()
+            return false
+        }
+        progress = min(1,max(0,(smooth/baseline-1)/0.28))
+        if phase == .high {
+            if smooth < baseline { baseline = 0.8*baseline+0.2*smooth }
+            guard width >= baseline*1.24, smooth >= baseline*1.28, t-high >= 0.15 else { candidate = nil; return false }
+            if let start = candidate {
+                if t-start >= 0.06 { phase = .low; down = start; candidate = nil }
+            } else { candidate = t }
+        } else {
+            guard smooth <= baseline*1.115, t-down >= 0.19 else { candidate = nil; return false }
+            if let start = candidate {
+                if t-start >= 0.055 {
+                    phase = .high
+                    baseline = baseline*0.8 + smooth*0.2
+                    high = t
+                    candidate = nil
+                    return true
+                }
+            } else { candidate = t }
         }
         return false
     }

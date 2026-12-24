@@ -6,7 +6,7 @@ PushCall is an iPhone push-up counter and reminder app. It requires no account. 
 
 ## Camera and movement
 
-When you start a workout, PushCall uses the front camera and Apple Vision to locate body joints, draw a live skeleton and estimate repetitions. Frames and joint coordinates are processed in memory on your iPhone. PushCall does not record video, save joint coordinates, identify people or transmit camera data. Tap Stop to end capture. You can revoke access under iPhone Settings → Privacy & Security → Camera.
+When you start a workout, PushCall uses the front camera and Apple Vision to measure the size of a face box in Selfie mode or locate body joints in Side view, draw a live skeleton and estimate repetitions. Frames, face boxes and joint coordinates are processed in memory on your iPhone. PushCall does not record video, save face boxes or joint coordinates, identify people or transmit camera data. Tap Stop to end capture. You can revoke access under iPhone Settings → Privacy & Security → Camera.
 
 ## Workout history and alarms
 

@@ -4,6 +4,10 @@
 
 ## Count your first rep
 
+Choose **Selfie** and tap **Start camera**. Put the phone flat on the floor, screen up under your face. Look at the camera and hold the top position until the prompt changes. Lower and push up. The face box measures relative distance, so head movement can affect the result. Use + or − to correct a rep. No images are saved.
+
+## Optional side view
+
 1. Prop your phone upright, about 2–3 m (6–10 ft) beside you. Aim the screen at your side. Keep the phone still.
 2. Tap **Start camera** and allow camera access. Get into a plank. Your shoulder, elbow, wrist and hip should all be in the picture.
 3. Hold straight arms until the lines turn green. Lower your chest and push up again. One full cycle counts as one rep.

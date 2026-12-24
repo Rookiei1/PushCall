@@ -39,3 +39,27 @@ precondition(AlarmPlan.dates(now:times[0], minute:1260, complete:false, calendar
 precondition(Day.key(now,cal) != Day.key(now.addingTimeInterval(5*3600),cal))
 precondition(!Day(reps:19, goal:20).done && Day(reps:20, goal:20).done)
 print("19 counter and calendar checks passed")
+
+func selfie(_ frames: [(Double?, Int)], rate: Double = 15) -> Int {
+    var count = 0, time = 0.0
+    var engine = SelfieCounter()
+    for (value,n) in frames {
+        for _ in 0..<n {
+            if engine.feed(value,at:time) { count += 1 }
+            time += 1/rate
+        }
+    }
+    return count
+}
+let up = (Optional(0.31),14), bottom = (Optional(0.50),8)
+precondition(selfie([up,bottom,up,bottom,up]) == 2)
+precondition(selfie([up,(0.34,10),up]) == 0)
+precondition(selfie([up,bottom,(nil,9),up]) == 1)
+precondition(selfie([up,bottom,(nil,30),up]) == 0)
+precondition(selfie([up,bottom,bottom]) == 0)
+precondition(selfie([up,(0.7,1),up]) == 0)
+precondition(selfie([up,bottom,up],rate:8) == 1)
+precondition(selfie([(0.20,20),(0.29,10),(0.20,20)]) == 1)
+precondition(selfie([up,(0.37,10),up]) == 0)
+precondition(selfie([up,(0.6,160),up]) == 0)
+print("10 selfie checks passed")

@@ -2,6 +2,7 @@ import SwiftUI
 import AVFoundation
 import Vision
 import CoreImage
+import ImageIO
 
 typealias Joint = VNHumanBodyPoseObservation.JointName
 struct PoseFrame {
@@ -10,6 +11,8 @@ struct PoseFrame {
     let cue: String
     let angle: Int?
     let counted: Bool
+    var face: CGRect? = nil
+    var travel: Double = 0
 }
 
 final class PoseCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
@@ -17,6 +20,12 @@ final class PoseCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
     private let session = AVCaptureSession()
     private let context = CIContext()
     private let request = VNDetectHumanBodyPoseRequest()
+    var selfie = true
+    private var proximity = SelfieCounter()
+    private let faces = VNDetectFaceRectanglesRequest()
+    private var rotation = 0
+    private var missed = 0
+    private var previousArm: Joint?
     private var counter = RepCounter()
     private var last = -Double.infinity
     private var failures = 0
@@ -64,13 +73,48 @@ final class PoseCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
         last = t
         let ci = CIImage(cvPixelBuffer:buffer)
         guard let image = context.createCGImage(ci,from:ci.extent) else { deliver?(nil); return }
+        if selfie {
+            var box: CGRect?
+            do {
+                try VNImageRequestHandler(cvPixelBuffer:buffer,orientation:.up,options:[:]).perform([faces])
+                box = faces.results?.max(by: { $0.boundingBox.width < $1.boundingBox.width })?.boundingBox
+                failures = 0
+            } catch {
+                failures += 1
+                if failures >= 12 { deliver?(nil); return }
+            }
+            let width = box.map { Double($0.width) }
+            let counted = proximity.feed(width,at:t)
+            let cue: String
+            if box == nil { cue = proximity.phase == .low ? "Push back up" : "Look at the camera" }
+            else if (width ?? 0) < 0.09 { cue = "Move closer" }
+            else {
+                switch proximity.phase {
+                case .finding: cue = "Hold at the top"
+                case .high: cue = "Lower down"
+                case .low: cue = "Push back up"
+                }
+            }
+            deliver?(PoseFrame(image:image,points:[:],cue:cue,angle:nil,counted:counted,
+                               face:box,travel:proximity.progress))
+            return
+        }
         var points = [Joint:CGPoint]()
         var quality = [Joint:Float]()
         do {
-            try VNImageRequestHandler(cvPixelBuffer:buffer,orientation:.up,options:[:]).perform([request])
+            let orientations: [CGImagePropertyOrientation] = [.up,.left,.right]
+            let orientation = orientations[rotation]
+            try VNImageRequestHandler(cvPixelBuffer:buffer,orientation:orientation,options:[:]).perform([request])
             if let pose = request.results?.first {
                 for (key,p) in try pose.recognizedPoints(.all) where p.confidence >= 0.18 {
-                    points[key] = CGPoint(x:p.location.x*ci.extent.width,y:(1-p.location.y)*ci.extent.height)
+                    let x = p.location.x, y = 1-p.location.y
+                    let mapped: CGPoint
+                    switch rotation {
+                    case 1: mapped = CGPoint(x:1-y,y:x)
+                    case 2: mapped = CGPoint(x:y,y:1-x)
+                    default: mapped = CGPoint(x:x,y:y)
+                    }
+                    points[key] = CGPoint(x:mapped.x*ci.extent.width,y:mapped.y*ci.extent.height)
                     quality[key] = p.confidence
                 }
             }
@@ -84,14 +128,21 @@ final class PoseCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
         var angle: Double?
         var best: Float = -1
         var complete = false
+        var chosen: Joint?
         for j in sides {
             guard let s = points[j[0]],let e = points[j[1]],let w = points[j[2]],let h = points[j[3]] ?? points[j[4]] else { continue }
             complete = true
-            let score = j.prefix(3).compactMap { quality[$0] }.reduce(0,+)
+            let score = j.prefix(3).compactMap { quality[$0] }.reduce(Float(0),+) + (previousArm == j[0] ? Float(0.45) : 0)
             if let a = Arm(shoulder:s,elbow:e,wrist:w,hip:h).angle, score > best {
                 angle = a
                 best = score
+                chosen = j[0]
             }
+        }
+        if let chosen { previousArm = chosen; missed = 0 }
+        else {
+            missed += 1
+            if missed >= 4 { rotation = (rotation+1)%3; missed = 0 }
         }
         let counted = counter.feed(angle,at:t)
         let cue: String
@@ -118,7 +169,7 @@ final class Tracker: ObservableObject {
     private var attempt = UUID()
     private var idleBefore = false
 
-    func start() async {
+    func start(selfie: Bool) async {
         guard !active else { return }
         let token = UUID()
         attempt = token
@@ -126,6 +177,7 @@ final class Tracker: ObservableObject {
         guard token == attempt else { return }
         guard allowed else { error = "Allow camera access in Settings"; return }
         let source = PoseCamera()
+        source.selfie = selfie
         source.deliver = { [weak self] result in
             Task { @MainActor in
                 guard let self, self.attempt == token else { return }

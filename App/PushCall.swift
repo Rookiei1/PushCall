@@ -24,6 +24,7 @@ struct Home: View {
     @Environment(\.scenePhase) var phase
     @State private var settings = false
     @State private var guide = false
+    @State private var selfie = true
     @State private var asking = false
     @State private var permissionRequested = false
 
@@ -31,7 +32,7 @@ struct Home: View {
         GeometryReader { geo in
             VStack(spacing: 0) {
                 if tracker.active {
-                    Workout(frame:tracker.frame,day:book.today)
+                    Workout(selfie:selfie,frame:tracker.frame,day:book.today)
                 } else {
                 HStack {
                     Button { settings = true } label: {
@@ -51,7 +52,7 @@ struct Home: View {
                 }.foregroundStyle(.white)
                 Spacer()
                 Dial(day: book.today)
-                    .frame(width: min(geo.size.width - 52, geo.size.height * 0.43))
+                    .frame(width: min(geo.size.width - 52, geo.size.height * 0.37))
                 Spacer()
                 if let problem = coach.problem, !tracker.active {
                     Button { Task { await coach.repair() } } label: {
@@ -60,8 +61,12 @@ struct Home: View {
                 }
                 Week(book: book)
                     .padding(.bottom,16)
+                Picker("Camera mode",selection:$selfie) {
+                    Text("Selfie").tag(true)
+                    Text("Side view").tag(false)
+                }.pickerStyle(.segmented).disabled(asking)
                 Button { guide = true } label: {
-                    Label("How to position your phone",systemImage:"questionmark.circle")
+                    Label(selfie ? "Screen up under your face" : "Phone upright beside you",systemImage:"questionmark.circle")
                         .font(.subheadline.bold()).frame(height:44)
                 }.padding(.bottom,6)
                 }
@@ -69,7 +74,7 @@ struct Home: View {
                     if tracker.active { tracker.stop() }
                     else {
                         asking = true
-                        Task { await tracker.start(); asking = false }
+                        Task { await tracker.start(selfie:selfie); asking = false }
                     }
                 } label: {
                     HStack(spacing: 10) {
@@ -231,6 +236,8 @@ struct Preferences: View {
 }
 
 struct Workout: View {
+    let selfie: Bool
+    var detected: Bool { selfie ? frame?.face != nil : frame?.angle != nil }
     let frame: PoseFrame?
     let day: Day
     private static let edges: [(Joint,Joint)] = [
@@ -248,7 +255,9 @@ struct Workout: View {
                 Text("\(day.reps)").font(.system(size:48,weight:.heavy,design:.rounded))
                 Text("/ \(day.goal)").foregroundStyle(.secondary)
                 Spacer()
-                if let angle = frame?.angle {
+                if selfie {
+                    Text(detected ? "FACE IN VIEW" : "SELFIE").foregroundStyle(detected ? Color.lime : Color.orange)
+                } else if let angle = frame?.angle {
                     Text("ELBOW  \(angle)°").foregroundStyle(Color.lime)
                 } else {
                     Text("SETUP").foregroundStyle(.orange)
@@ -261,6 +270,11 @@ struct Workout: View {
                             .resizable().aspectRatio(contentMode:.fit)
                             .overlay {
                                 Canvas { ctx,size in
+                                    if let face = frame.face {
+                                        let rect = CGRect(x:face.minX*size.width,y:(1-face.maxY)*size.height,
+                                                          width:face.width*size.width,height:face.height*size.height)
+                                        ctx.stroke(Path(roundedRect:rect,cornerRadius:22),with:.color(Color.lime),lineWidth:3)
+                                    }
                                     let color = frame.angle == nil ? Color.orange : Color.lime
                                     let pts = frame.points.mapValues { p in
                                         CGPoint(x:p.x*size.width/CGFloat(frame.image.width),
@@ -286,9 +300,19 @@ struct Workout: View {
             }.background(.black,in:RoundedRectangle(cornerRadius:20))
                 .clipShape(RoundedRectangle(cornerRadius:20))
             Text(frame?.cue ?? "Get into position")
-                .font(.title3.bold()).foregroundStyle(frame?.angle == nil ? Color.orange : Color.lime)
+                .font(.title3.bold()).foregroundStyle(detected ? Color.lime : Color.orange)
                 .lineLimit(1).minimumScaleFactor(0.7)
-            if frame?.angle == nil {
+            if selfie {
+                ProgressView(value:frame?.travel ?? 0).tint(.lime)
+                HStack {
+                    Button { Book.shared.undoRep() } label: { Image(systemName:"minus.circle").font(.title2).frame(width:44,height:44) }
+                        .accessibilityLabel("Remove one rep").disabled(day.reps == 0)
+                    Text("Phone flat, screen up. Keep your face in view.").font(.subheadline).multilineTextAlignment(.center)
+                        .frame(maxWidth:.infinity)
+                    Button { Book.shared.record() } label: { Image(systemName:"plus.circle").font(.title2).frame(width:44,height:44) }
+                        .accessibilityLabel("Add one rep")
+                }
+            } else if frame?.angle == nil {
                 Text("Prop your phone upright 2–3 m (6–10 ft) to your side. Face the screen toward your body. Keep hands and hips in view.")
                     .font(.subheadline).multilineTextAlignment(.center).foregroundStyle(.secondary)
                     .frame(height:68)
@@ -363,12 +387,14 @@ struct SetupGuide: View {
                 VStack(alignment:.leading,spacing:22) {
                     HStack(spacing:16) {
                         Image("PushMark").resizable().frame(width:76,height:76).clipShape(RoundedRectangle(cornerRadius:18))
-                        Text("Get a clear side view").font(.title2.bold())
+                        Text("Count with a selfie").font(.title2.bold())
                     }
-                    Label("Prop your iPhone upright, 2–3 m (6–10 ft) to your side. Point the front camera at your hips.",systemImage:"1.circle.fill")
-                    Label("Tap Start camera. Get into a plank with your shoulder, elbow, wrist and hip visible.",systemImage:"2.circle.fill")
-                    Label("Hold your arms straight until the lines turn green. Lower your chest, then push back up for one rep.",systemImage:"3.circle.fill")
+                    Label("Tap Start camera. Lay your phone flat on the floor, screen up under your face.",systemImage:"1.circle.fill")
+                    Label("Look down at the selfie preview. Hold still at the top until you see Lower down.",systemImage:"2.circle.fill")
+                    Label("Lower and push back up. Keep your head steady. The bar tracks how close you are. Tap + or − to correct the count.",systemImage:"3.circle.fill")
                     Divider()
+                    Text("Side view").font(.headline)
+                    Text("For a skeleton overlay, prop your phone upright 2–3 m to your side. Keep your shoulder, elbow, wrist and hip in view.").font(.subheadline)
                     Label("Orange lines? Move farther back, brighten the room or turn sideways.",systemImage:"lightbulb")
                     Text("Frames stay on this device. Your score card contains no camera images.").font(.footnote).foregroundStyle(.secondary)
                     Link("Privacy policy",destination:URL(string:"https://github.com/Rookiei1/PushCall/blob/main/PRIVACY.md")!)
