@@ -11,16 +11,22 @@ func trace(_ segments: [(Double?, Int)]) -> Int {
     }
     return n
 }
-let top = (Optional(0.52), 35), low = (Optional(0.26), 17)
+let top = (Optional(165.0), 35), low = (Optional(90.0), 17)
 precondition(trace([top, low, top, low, top]) == 2)
 precondition(trace([top, low, low]) == 0)
 precondition(trace([low, top]) == 0)
-precondition(trace([top, (0.40,40), top]) == 0)
-precondition(trace([top, (0.11,1), top]) == 0)
+precondition(trace([top, (130.0,40), top]) == 0)
+precondition(trace([top, (80.0,1), top]) == 0)
 precondition(trace([top, low, (nil,20), top]) == 0)
 precondition(trace([top, low, (nil,5), top]) == 1)
-precondition(trace([top, low, (0.26,260), top]) == 0)
+precondition(trace([top, low, (90.0,300), top]) == 0)
 precondition(trace([top, (.nan,15), top]) == 0)
+for sign in [-1.0,1.0] {
+    let arm = Arm(shoulder:.zero, elbow:CGPoint(x:0,y:60), wrist:CGPoint(x:0,y:120), hip:CGPoint(x:sign*155,y:15))
+    precondition((arm.angle ?? 0) > 170)
+}
+precondition(Arm(shoulder:.zero, elbow:CGPoint(x:0,y:60), wrist:CGPoint(x:0,y:120), hip:CGPoint(x:5,y:190)).angle == nil)
+precondition(trace([top, low, (nil, 30), top]) == 0)
 var cal = Calendar(identifier: .gregorian)
 cal.timeZone = TimeZone(identifier:"America/New_York")!
 let now = cal.date(from: DateComponents(year:2026, month:3, day:7, hour:20))!
@@ -31,4 +37,4 @@ precondition(AlarmPlan.dates(now:now, minute:1260, complete:true, calendar:cal) 
 precondition(AlarmPlan.dates(now:times[0], minute:1260, complete:false, calendar:cal) == Array(times.dropFirst()))
 precondition(Day.key(now,cal) != Day.key(now.addingTimeInterval(5*3600),cal))
 precondition(!Day(reps:19, goal:20).done && Day(reps:20, goal:20).done)
-print("15 counter and calendar checks passed")
+print("19 counter and calendar checks passed")

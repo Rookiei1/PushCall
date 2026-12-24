@@ -29,6 +29,9 @@ struct Home: View {
     var body: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
+                if tracker.active {
+                    Workout(frame:tracker.frame,day:book.today)
+                } else {
                 HStack {
                     Button { settings = true } label: {
                         HStack(spacing: 7) {
@@ -43,9 +46,9 @@ struct Home: View {
                         Image(systemName: "slider.horizontal.3").font(.title3)
                             .frame(width:44,height:44).background(.white.opacity(0.07),in:Circle())
                     }.accessibilityLabel("Settings")
-                }.foregroundStyle(.white).disabled(tracker.active).opacity(tracker.active ? 0 : 1)
+                }.foregroundStyle(.white)
                 Spacer()
-                Dial(day: book.today, active: tracker.active, cue: tracker.cue)
+                Dial(day: book.today)
                     .frame(width: min(geo.size.width - 52, geo.size.height * 0.48))
                 Spacer()
                 if let problem = coach.problem, !tracker.active {
@@ -53,8 +56,11 @@ struct Home: View {
                         Label(problem, systemImage: "exclamationmark.triangle.fill").font(.subheadline.bold())
                     }.foregroundStyle(.orange).frame(height:44)
                 }
-                Week(book: book).opacity(tracker.active ? 0 : 1)
-                    .padding(.bottom, max(20, geo.size.height * 0.052))
+                Week(book: book)
+                    .padding(.bottom,16)
+                Label("Stand your phone upright beside you",systemImage:"iphone")
+                    .font(.subheadline).foregroundStyle(.secondary).padding(.bottom,16)
+                }
                 Button {
                     if tracker.active { tracker.stop() }
                     else {
@@ -64,7 +70,7 @@ struct Home: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: tracker.active ? "stop.fill" : "play.fill").font(.system(size:16))
-                        Text(tracker.active ? "Stop" : "Start").font(.system(size:21,weight:.bold,design:.rounded))
+                        Text(tracker.active ? "Stop" : "Start camera").font(.system(size:21,weight:.bold,design:.rounded))
                     }.foregroundStyle(Color.ink).frame(maxWidth:.infinity).frame(height:68)
                         .background(tracker.active ? Color.white : .lime, in: Capsule())
                 }.disabled(asking).buttonStyle(.plain)
@@ -104,8 +110,6 @@ struct Home: View {
 
 struct Dial: View {
     let day: Day
-    let active: Bool
-    let cue: String
     var progress: Double { min(1,Double(day.reps) / Double(day.goal)) }
 
     var body: some View {
@@ -123,9 +127,7 @@ struct Dial: View {
                     .rotationEffect(.degrees(Double(i) * 6))
             }
             VStack(spacing:0) {
-                if active {
-                    Text(cue).font(.headline).foregroundStyle(Color.lime)
-                } else if day.done {
+                if day.done {
                     Image(systemName:"checkmark").font(.title2.bold()).foregroundStyle(Color.lime)
                 } else {
                     Text("TODAY").tracking(2.6).font(.caption.bold()).foregroundStyle(.secondary)
@@ -216,5 +218,75 @@ struct Preferences: View {
                 }
             }
         }.onDisappear { player?.stop() }.presentationDetents([.medium,.large])
+    }
+}
+
+struct Workout: View {
+    let frame: PoseFrame?
+    let day: Day
+    private static let edges: [(Joint,Joint)] = [
+        (.leftShoulder,.rightShoulder),(.leftHip,.rightHip),
+        (.leftShoulder,.leftElbow),(.leftElbow,.leftWrist),
+        (.rightShoulder,.rightElbow),(.rightElbow,.rightWrist),
+        (.leftShoulder,.leftHip),(.rightShoulder,.rightHip),
+        (.leftHip,.leftKnee),(.leftKnee,.leftAnkle),
+        (.rightHip,.rightKnee),(.rightKnee,.rightAnkle),
+        (.nose,.neck),(.neck,.leftShoulder),(.neck,.rightShoulder)
+    ]
+    var body: some View {
+        VStack(spacing:12) {
+            HStack(alignment:.lastTextBaseline) {
+                Text("\(day.reps)").font(.system(size:48,weight:.heavy,design:.rounded))
+                Text("/ \(day.goal)").foregroundStyle(.secondary)
+                Spacer()
+                if let angle = frame?.angle {
+                    Text("ELBOW  \(angle)°").foregroundStyle(Color.lime)
+                } else {
+                    Text("SETUP").foregroundStyle(.orange)
+                }
+            }.font(.headline).monospacedDigit()
+            GeometryReader { box in
+                ZStack {
+                    if let frame {
+                        Image(decorative:frame.image,scale:1)
+                            .resizable().aspectRatio(contentMode:.fit)
+                            .overlay {
+                                Canvas { ctx,size in
+                                    let color = frame.angle == nil ? Color.orange : Color.lime
+                                    let pts = frame.points.mapValues { p in
+                                        CGPoint(x:p.x*size.width/CGFloat(frame.image.width),
+                                                y:p.y*size.height/CGFloat(frame.image.height))
+                                    }
+                                    var path = Path()
+                                    for (a,b) in Self.edges {
+                                        guard let p = pts[a], let q = pts[b] else { continue }
+                                        path.move(to:p)
+                                        path.addLine(to:q)
+                                    }
+                                    ctx.stroke(path,with:.color(.black.opacity(0.55)),lineWidth:6)
+                                    ctx.stroke(path,with:.color(color),lineWidth:3)
+                                    for p in pts.values {
+                                        let dot = Path(ellipseIn:CGRect(x:p.x-4,y:p.y-4,width:8,height:8))
+                                        ctx.fill(dot,with:.color(.white))
+                                        ctx.stroke(dot,with:.color(color),lineWidth:2)
+                                    }
+                                }
+                            }
+                    } else { ProgressView("Starting camera…") }
+                }.frame(width:box.size.width,height:box.size.height)
+            }.background(.black,in:RoundedRectangle(cornerRadius:20))
+                .clipShape(RoundedRectangle(cornerRadius:20))
+            Text(frame?.cue ?? "Get into position")
+                .font(.title3.bold()).foregroundStyle(frame?.angle == nil ? Color.orange : Color.lime)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            if frame?.angle == nil {
+                Text("Prop your phone upright 2–3 m to your side. Face the screen toward your body. Keep hands and hips in view.")
+                    .font(.subheadline).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                    .frame(height:68)
+            } else {
+                Label("Tracking • Down and up = 1 rep",systemImage:"figure.strengthtraining.traditional")
+                    .font(.subheadline).frame(height:68)
+            }
+        }.padding(.bottom,12)
     }
 }
