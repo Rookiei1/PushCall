@@ -23,6 +23,7 @@ struct Home: View {
     @StateObject private var tracker = Tracker()
     @Environment(\.scenePhase) var phase
     @State private var settings = false
+    @State private var guide = false
     @State private var asking = false
     @State private var permissionRequested = false
 
@@ -42,6 +43,7 @@ struct Home: View {
                         }.frame(height:44)
                     }
                     Spacer()
+                    if book.today.reps > 0 { ScoreShare(day:book.today) }
                     Button { settings = true } label: {
                         Image(systemName: "slider.horizontal.3").font(.title3)
                             .frame(width:44,height:44).background(.white.opacity(0.07),in:Circle())
@@ -49,7 +51,7 @@ struct Home: View {
                 }.foregroundStyle(.white)
                 Spacer()
                 Dial(day: book.today)
-                    .frame(width: min(geo.size.width - 52, geo.size.height * 0.48))
+                    .frame(width: min(geo.size.width - 52, geo.size.height * 0.43))
                 Spacer()
                 if let problem = coach.problem, !tracker.active {
                     Button { Task { await coach.repair() } } label: {
@@ -58,8 +60,10 @@ struct Home: View {
                 }
                 Week(book: book)
                     .padding(.bottom,16)
-                Label("Stand your phone upright beside you",systemImage:"iphone")
-                    .font(.subheadline).foregroundStyle(.secondary).padding(.bottom,16)
+                Button { guide = true } label: {
+                    Label("How to position your phone",systemImage:"questionmark.circle")
+                        .font(.subheadline.bold()).frame(height:44)
+                }.padding(.bottom,6)
                 }
                 Button {
                     if tracker.active { tracker.stop() }
@@ -77,6 +81,7 @@ struct Home: View {
             }.padding(.horizontal,26).padding(.top,12).padding(.bottom,20)
         }
         .background(Color.ink.ignoresSafeArea())
+        .sheet(isPresented:$guide) { SetupGuide() }
         .sheet(isPresented:$settings) { Preferences(book:book) }
         .alert(tracker.error ?? "", isPresented: Binding(get:{tracker.error != nil},
                                                         set:{if !$0 {tracker.error = nil}})) {
@@ -280,7 +285,7 @@ struct Workout: View {
                 .font(.title3.bold()).foregroundStyle(frame?.angle == nil ? Color.orange : Color.lime)
                 .lineLimit(1).minimumScaleFactor(0.7)
             if frame?.angle == nil {
-                Text("Prop your phone upright 2–3 m to your side. Face the screen toward your body. Keep hands and hips in view.")
+                Text("Prop your phone upright 2–3 m (6–10 ft) to your side. Face the screen toward your body. Keep hands and hips in view.")
                     .font(.subheadline).multilineTextAlignment(.center).foregroundStyle(.secondary)
                     .frame(height:68)
             } else {
@@ -288,5 +293,83 @@ struct Workout: View {
                     .font(.subheadline).frame(height:68)
             }
         }.padding(.bottom,12)
+    }
+}
+
+struct ScoreShare: View {
+    let day: Day
+    @State private var card: UIImage?
+    var body: some View {
+        Button {
+            let renderer = ImageRenderer(content: ScoreCard(day:day))
+            renderer.scale = 3
+            card = renderer.uiImage
+        } label: {
+            Image(systemName:"square.and.arrow.up").font(.title3)
+                .frame(width:44,height:44)
+        }.accessibilityLabel("Share today’s push-ups")
+        .sheet(isPresented:Binding(get:{ card != nil },set:{ if !$0 { card = nil } })) {
+            if let card { ShareSheet(image:card) }
+        }
+    }
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let image: UIImage
+    func makeUIViewController(context:Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems:[image],applicationActivities:nil)
+    }
+    func updateUIViewController(_ controller:UIActivityViewController,context:Context) {}
+}
+
+struct ScoreCard: View {
+    let day: Day
+    var body: some View {
+        VStack(alignment:.leading,spacing:0) {
+            HStack {
+                Image("PushMark").resizable().frame(width:46,height:46).clipShape(RoundedRectangle(cornerRadius:12))
+                Text("PushCall").font(.system(size:24,weight:.heavy,design:.rounded))
+                Spacer()
+                Text(Date.now.formatted(.dateTime.month(.abbreviated).day().locale(Locale(identifier:"en_US"))))
+                    .font(.headline)
+            }
+            Spacer()
+            Text("\(day.reps)").font(.system(size:154,weight:.black,design:.rounded))
+                .tracking(-6).foregroundStyle(Color.lime).lineLimit(1).minimumScaleFactor(0.45)
+            Text("PUSH-UPS").font(.system(size:36,weight:.black,design:.rounded))
+            Spacer()
+            GeometryReader { box in
+                Capsule().fill(.white.opacity(0.16))
+                Capsule().fill(Color.lime).frame(width:box.size.width*min(1,CGFloat(day.reps)/CGFloat(max(1,day.goal))))
+            }.frame(height:9)
+            HStack {
+                Text("Daily goal  /  \(day.goal)")
+                Spacer()
+                if day.done { Label("Complete",systemImage:"checkmark.circle.fill").foregroundStyle(Color.lime) }
+            }.font(.subheadline.bold()).padding(.top,14)
+        }.padding(28).frame(width:360,height:450).background(Color.ink).foregroundStyle(.white)
+    }
+}
+
+struct SetupGuide: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment:.leading,spacing:22) {
+                    HStack(spacing:16) {
+                        Image("PushMark").resizable().frame(width:76,height:76).clipShape(RoundedRectangle(cornerRadius:18))
+                        Text("Get a clear side view").font(.title2.bold())
+                    }
+                    Label("Prop your iPhone upright, 2–3 m (6–10 ft) to your side. Point the front camera at your hips.",systemImage:"1.circle.fill")
+                    Label("Tap Start camera. Get into a plank with your shoulder, elbow, wrist and hip visible.",systemImage:"2.circle.fill")
+                    Label("Hold your arms straight until the lines turn green. Lower your chest, then push back up for one rep.",systemImage:"3.circle.fill")
+                    Divider()
+                    Label("Orange lines? Move farther back, brighten the room or turn sideways.",systemImage:"lightbulb")
+                    Text("Frames stay on this device. Your score card contains no camera images.").font(.footnote).foregroundStyle(.secondary)
+                }.padding(24).labelStyle(.titleAndIcon)
+            }.navigationTitle("How to count").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Done") { dismiss() } }
+        }
     }
 }
